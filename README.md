@@ -11,6 +11,21 @@ Aplikasi Android native (Kotlin + Jetpack Compose) untuk mengunduh video dan mus
 - Riwayat: buka, bagikan, hapus
 - Perbarui yt-dlp dari dalam aplikasi (otomatis dicek sekali sehari)
 
+## Konversi file (offline)
+| Dari | Ke |
+|---|---|
+| Video | MP4, kompres 720p/480p, MKV, WEBM, GIF, MP3, M4A, WAV |
+| Musik | MP3, M4A, WAV, FLAC, OGG |
+| Gambar | JPG, PNG, WEBP, PDF (gabung banyak gambar) |
+| PDF | Word, TXT, JPG/PNG per halaman |
+| Word (.docx) | PDF, TXT |
+| Excel (.xlsx) | PDF, CSV |
+| PowerPoint (.pptx) | PDF, TXT |
+| CSV | Excel, PDF |
+| TXT | PDF, Word |
+
+Konversi dokumen membawa teks, judul, huruf tebal/miring, dan tabel; gambar di dalam dokumen dan tata letak rumit tidak ikut.
+
 ## Build
 APK di-build otomatis oleh GitHub Actions setiap push ke `main`, lalu diunggah ke tab **Releases**.
 

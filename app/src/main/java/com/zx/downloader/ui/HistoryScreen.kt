@@ -118,7 +118,7 @@ fun HistoryScreen(modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            if (h.isAudio) ZxIcons.Music else ZxIcons.Movie, null,
+                            if (h.isAudio) ZxIcons.Music else ZxIcons.forMime(h.mime), null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }

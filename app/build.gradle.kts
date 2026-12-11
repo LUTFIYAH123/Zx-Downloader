@@ -60,6 +60,9 @@ android {
     packaging {
         // Python dan FFmpeg dibawa sebagai file .so dan harus diekstrak ke disk.
         jniLibs { useLegacyPackaging = true }
+        resources {
+            excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
+        }
     }
 }
 
@@ -79,4 +82,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }

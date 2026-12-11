@@ -31,13 +31,14 @@ object MediaSaver {
         else -> "application/octet-stream"
     }
 
-    fun save(context: Context, src: File, mime: String): Uri {
+    fun save(context: Context, src: File, mime: String, subFolder: String? = null): Uri {
+        val folder = if (subFolder.isNullOrBlank()) FOLDER else "$FOLDER/$subFolder"
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, src.name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + folder)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -56,8 +57,8 @@ object MediaSaver {
             uri
         } else {
             @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER)
-            if (!dir.exists() && !dir.mkdirs()) throw IOException("Tidak bisa membuat folder Download/$FOLDER")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), folder)
+            if (!dir.exists() && !dir.mkdirs()) throw IOException("Tidak bisa membuat folder Download/$folder")
             var dest = File(dir, src.name)
             var n = 1
             while (dest.exists()) {

@@ -73,7 +73,7 @@ import com.zx.downloader.engine.MediaInfo
 import com.zx.downloader.engine.Quality
 import com.zx.downloader.engine.formatDuration
 
-private fun neededPermissions(ctx: Context): Array<String> {
+internal fun neededPermissions(ctx: Context): Array<String> {
     val list = mutableListOf<String>()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) list += Manifest.permission.POST_NOTIFICATIONS
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) list += Manifest.permission.WRITE_EXTERNAL_STORAGE

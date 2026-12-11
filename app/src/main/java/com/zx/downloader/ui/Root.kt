@@ -20,9 +20,9 @@ import androidx.compose.ui.Modifier
 fun ZxRoot(vm: MainViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
-    // Link yang dibagikan dari aplikasi lain langsung membuka tab Unduh.
-    LaunchedEffect(vm.fetch) {
-        if (vm.fetch is FetchState.Loading) tab = 0
+    // Link/file yang dibagikan dari aplikasi lain membuka tab yang sesuai.
+    LaunchedEffect(vm.requestedTab) {
+        if (vm.requestedTab.first >= 0) tab = vm.requestedTab.first
     }
 
     Scaffold(
@@ -34,10 +34,14 @@ fun ZxRoot(vm: MainViewModel) {
                 )
                 NavigationBarItem(
                     selected = tab == 1, onClick = { tab = 1 },
-                    icon = { Icon(ZxIcons.History, null) }, label = { Text("Riwayat") },
+                    icon = { Icon(ZxIcons.Convert, null) }, label = { Text("Konversi") },
                 )
                 NavigationBarItem(
                     selected = tab == 2, onClick = { tab = 2 },
+                    icon = { Icon(ZxIcons.History, null) }, label = { Text("Riwayat") },
+                )
+                NavigationBarItem(
+                    selected = tab == 3, onClick = { tab = 3 },
                     icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Pengaturan") },
                 )
             }
@@ -46,7 +50,8 @@ fun ZxRoot(vm: MainViewModel) {
         val mod = Modifier.padding(padding)
         when (tab) {
             0 -> DownloadScreen(vm, mod)
-            1 -> HistoryScreen(mod)
+            1 -> ConvertScreen(vm, mod)
+            2 -> HistoryScreen(mod)
             else -> SettingsScreen(vm, mod)
         }
     }

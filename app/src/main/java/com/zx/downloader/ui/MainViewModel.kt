@@ -6,7 +6,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
+import com.zx.downloader.converter.ConvertManager
+import com.zx.downloader.converter.FFmpegRunner
+import com.zx.downloader.converter.Formats
+import com.zx.downloader.converter.Kind
+import com.zx.downloader.converter.PickedFile
+import com.zx.downloader.converter.Target
 import com.zx.downloader.download.DownloadManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.zx.downloader.engine.Engine
 import com.zx.downloader.engine.MediaInfo
 import com.zx.downloader.engine.Quality
@@ -36,12 +45,67 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var fetchJob: Job? = null
 
+    // ------------------------------------------------------------ Navigasi
+    /** Tab yang diminta dari luar (mis. file dibagikan ke aplikasi). Dinaikkan setiap permintaan. */
+    var requestedTab by mutableStateOf(-1 to 0)
+        private set
+
+    private fun goTo(tab: Int) {
+        requestedTab = tab to (requestedTab.second + 1)
+    }
+
+    // ------------------------------------------------------------ Konversi
+    var picked by mutableStateOf<List<PickedFile>>(emptyList())
+        private set
+    var pickError by mutableStateOf<String?>(null)
+        private set
+    var convertKind by mutableStateOf(Kind.UNSUPPORTED)
+        private set
+    var convertTarget by mutableStateOf<Target?>(null)
+
+    fun targetsFor(encoders: Set<String>?): List<Target> =
+        if (picked.isEmpty() || pickError != null) emptyList()
+        else Formats.targets(convertKind, picked.size, encoders)
+
+    fun onFilesPicked(uris: List<Uri>, fromShare: Boolean = false) {
+        if (uris.isEmpty()) return
+        if (fromShare) goTo(1)
+        viewModelScope.launch {
+            val files = withContext(Dispatchers.IO) { uris.map { ConvertManager.describe(getApplication(), it) } }
+            picked = files
+            val kinds = files.map { it.kind }.distinct()
+            pickError = when {
+                kinds.size > 1 -> "Pilih file dengan jenis yang sama (mis. semua gambar atau semua video)."
+                kinds.first() == Kind.UNSUPPORTED -> Formats.unsupportedReason(files.first().name)
+                else -> null
+            }
+            convertKind = kinds.first()
+            convertTarget = if (pickError == null) {
+                Formats.targets(convertKind, files.size, FFmpegRunner.encoders.value).firstOrNull()
+            } else null
+        }
+    }
+
+    fun clearPicked() {
+        picked = emptyList()
+        pickError = null
+        convertTarget = null
+    }
+
+    fun startConvert() {
+        val t = convertTarget ?: return
+        if (picked.isEmpty() || pickError != null) return
+        ConvertManager.enqueue(getApplication(), picked, convertKind, t)
+        clearPicked()
+    }
+
     /** Ambil link pertama dari teks (mis. teks bagikan "Tonton ini https://…"). */
     fun extractUrl(text: String): String? =
         Regex("""https?://\S+""").find(text)?.value?.trimEnd('.', ',', ')', ']', '"', '\'')
 
     fun setSharedText(text: String) {
         val link = extractUrl(text) ?: return
+        goTo(0)
         url = link
         fetchInfo()
     }

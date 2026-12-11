@@ -45,6 +45,7 @@ object Engine {
                 FFmpeg.getInstance().init(app)
                 _version.value = YoutubeDL.getInstance().version(app)
                 _state.value = State.Ready
+                com.zx.downloader.converter.FFmpegRunner.probe(app)
                 autoUpdate(app)
             } catch (e: Throwable) {
                 _state.value = State.Error(e.message ?: "Mesin unduh gagal disiapkan")

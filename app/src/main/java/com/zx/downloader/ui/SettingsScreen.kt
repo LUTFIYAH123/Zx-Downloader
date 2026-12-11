@@ -90,6 +90,8 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             Text("• Konten privat atau yang wajib login (sering di Instagram/Facebook) tidak bisa diunduh.", style = MaterialTheme.typography.bodySmall)
             Text("• Video 1080p ke atas di YouTube digabung dengan FFmpeg, jadi ada jeda \"Memproses\" setelah 100%.", style = MaterialTheme.typography.bodySmall)
             Text("• Unduh hanya konten milik sendiri atau yang diizinkan pemiliknya.", style = MaterialTheme.typography.bodySmall)
+            Text("• Konversi dokumen (Word, PowerPoint, PDF) membawa teks dan tabel, tanpa gambar dan tata letak asli. File .doc/.xls/.ppt lama perlu disimpan ulang sebagai .docx/.xlsx/.pptx.", style = MaterialTheme.typography.bodySmall)
+            Text("• Hasil konversi tersimpan di Download/${MediaSaver.FOLDER}/Konversi.", style = MaterialTheme.typography.bodySmall)
         }
 
         Text(
