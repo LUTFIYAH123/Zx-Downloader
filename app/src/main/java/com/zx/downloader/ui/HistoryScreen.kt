@@ -25,11 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,66 +73,41 @@ fun shareFile(ctx: Context, uri: String, mime: String) {
 @Composable
 fun HistoryScreen(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
+    val g = LocalGlass.current
     val items by HistoryStore.items.collectAsState()
     var toDelete by remember { mutableStateOf<HistoryItem?>(null) }
     val dateFmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale("id", "ID")) }
 
-    if (items.isEmpty()) {
-        Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-            Text(
-                "Belum ada unduhan.\nFile yang selesai diunduh akan muncul di sini.",
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = NavClearance),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Text("Riwayat", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(
-                "Tersimpan di Download/${MediaSaver.FOLDER}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        item { ScreenHeader("Riwayat", "Download/${MediaSaver.FOLDER}") }
+        if (items.isEmpty()) {
+            item {
+                GlassCard {
+                    Text(
+                        "Belum ada file.\nUnduhan dan hasil konversi yang selesai akan muncul di sini.",
+                        color = g.subtext, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    )
+                }
+            }
         }
         items(items, key = { it.id }) { h ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.clickable { openFile(ctx, h.uri, h.mime) },
-            ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            if (h.isAudio) ZxIcons.Music else ZxIcons.forMime(h.mime), null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
+            GlassCard(onClick = { openFile(ctx, h.uri, h.mime) }, padding = 12.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(if (h.isAudio) ZxIcons.Music else ZxIcons.forMime(h.mime))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(h.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                        Text(
-                            "${h.platform} · ${h.quality} · ${formatSize(h.size)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            dateFmt.format(Date(h.time)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(h.title, color = g.text, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                        Text("${h.platform} · ${h.quality} · ${formatSize(h.size)}", color = g.subtext, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(dateFmt.format(Date(h.time)), color = g.subtext, fontSize = 12.sp)
                     }
-                    IconButton(onClick = { shareFile(ctx, h.uri, h.mime) }) { Icon(Icons.Default.Share, "Bagikan") }
-                    IconButton(onClick = { toDelete = h }) { Icon(Icons.Default.Delete, "Hapus") }
+                    Spacer(Modifier.width(8.dp))
+                    GlassIconButton(Icons.Default.Share, "Bagikan", { shareFile(ctx, h.uri, h.mime) })
+                    Spacer(Modifier.width(6.dp))
+                    GlassIconButton(Icons.Default.Delete, "Hapus", { toDelete = h }, tint = g.danger)
                 }
             }
         }
@@ -157,10 +127,7 @@ fun HistoryScreen(modifier: Modifier = Modifier) {
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = {
-                        HistoryStore.remove(h.id)
-                        toDelete = null
-                    }) { Text("Hapus dari riwayat saja") }
+                    TextButton(onClick = { HistoryStore.remove(h.id); toDelete = null }) { Text("Hanya riwayat") }
                     TextButton(onClick = { toDelete = null }) { Text("Batal") }
                 }
             },

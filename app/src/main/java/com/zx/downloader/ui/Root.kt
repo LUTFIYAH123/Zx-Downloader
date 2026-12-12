@@ -1,20 +1,28 @@
 package com.zx.downloader.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+private val navItems = listOf(
+    NavItem("Unduh", ZxIcons.Download),
+    NavItem("Konversi", ZxIcons.Convert),
+    NavItem("Riwayat", ZxIcons.History),
+    NavItem("Pengaturan", Icons.Default.Settings),
+)
 
 @Composable
 fun ZxRoot(vm: MainViewModel) {
@@ -25,34 +33,27 @@ fun ZxRoot(vm: MainViewModel) {
         if (vm.requestedTab.first >= 0) tab = vm.requestedTab.first
     }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == 0, onClick = { tab = 0 },
-                    icon = { Icon(ZxIcons.Download, null) }, label = { Text("Unduh") },
-                )
-                NavigationBarItem(
-                    selected = tab == 1, onClick = { tab = 1 },
-                    icon = { Icon(ZxIcons.Convert, null) }, label = { Text("Konversi") },
-                )
-                NavigationBarItem(
-                    selected = tab == 2, onClick = { tab = 2 },
-                    icon = { Icon(ZxIcons.History, null) }, label = { Text("Riwayat") },
-                )
-                NavigationBarItem(
-                    selected = tab == 3, onClick = { tab = 3 },
-                    icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Pengaturan") },
-                )
+    LiquidBackground {
+        // Isi layar; ruang bawah disisakan untuk menu melayang.
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = 0.dp)) {
+            when (tab) {
+                0 -> DownloadScreen(vm)
+                1 -> ConvertScreen(vm)
+                2 -> HistoryScreen()
+                else -> SettingsScreen(vm)
             }
-        },
-    ) { padding ->
-        val mod = Modifier.padding(padding)
-        when (tab) {
-            0 -> DownloadScreen(vm, mod)
-            1 -> ConvertScreen(vm, mod)
-            2 -> HistoryScreen(mod)
-            else -> SettingsScreen(vm, mod)
         }
+        GlassNavBar(
+            items = navItems,
+            selected = tab,
+            onSelect = { tab = it },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+        )
     }
 }
+
+/** Ruang kosong di bawah daftar agar tidak tertutup menu melayang. */
+val NavClearance = 110.dp

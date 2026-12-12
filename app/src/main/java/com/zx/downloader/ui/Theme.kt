@@ -1,33 +1,41 @@
 package com.zx.downloader.ui
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-
-private val Violet = Color(0xFF5B3CF5)
 
 @Composable
 fun ZxTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val ctx = LocalContext.current
-    val scheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> darkColorScheme(primary = Color(0xFFB8A9FF), secondary = Color(0xFFC9BFFF))
-        else -> lightColorScheme(primary = Violet, secondary = Color(0xFF6E56CF))
+    val g = if (dark) DarkGlass else LightGlass
+    val scheme = if (dark) {
+        darkColorScheme(
+            primary = g.accent, onPrimary = Color.White, secondary = g.accent2,
+            background = Color.Transparent, onBackground = g.text,
+            surface = Color(0xFF1B1838), onSurface = g.text, onSurfaceVariant = g.subtext,
+            surfaceContainer = Color(0xFF221E44), surfaceContainerHigh = Color(0xFF29254F),
+            surfaceContainerHighest = Color(0xFF302B5A), error = g.danger,
+        )
+    } else {
+        lightColorScheme(
+            primary = g.accent, onPrimary = Color.White, secondary = g.accent2,
+            background = Color.Transparent, onBackground = g.text,
+            surface = Color(0xFFF8F6FF), onSurface = g.text, onSurfaceVariant = g.subtext,
+            surfaceContainer = Color(0xFFF1EEFF), surfaceContainerHigh = Color(0xFFEAE6FF),
+            surfaceContainerHighest = Color(0xFFE2DDFF), error = g.danger,
+        )
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    CompositionLocalProvider(LocalGlass provides g) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
 }
 
 /** Ikon kecil (path Material Icons) agar tidak perlu pustaka ikon yang besar. */

@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,39 +33,26 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.zx.downloader.download.DownloadManager
@@ -70,7 +60,6 @@ import com.zx.downloader.download.DownloadTask
 import com.zx.downloader.download.Status
 import com.zx.downloader.engine.Engine
 import com.zx.downloader.engine.MediaInfo
-import com.zx.downloader.engine.Quality
 import com.zx.downloader.engine.formatDuration
 
 internal fun neededPermissions(ctx: Context): Array<String> {
@@ -82,10 +71,10 @@ internal fun neededPermissions(ctx: Context): Array<String> {
     }.toTypedArray()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
+    val g = LocalGlass.current
     val clipboard = LocalClipboardManager.current
     val focus = LocalFocusManager.current
     val engine by Engine.state.collectAsState()
@@ -114,136 +103,111 @@ fun DownloadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = NavClearance),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Column {
-                Text("Zx Downloader", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    "YouTube · TikTok · Instagram · Facebook",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        item { ScreenHeader("Zx Downloader", "YouTube · TikTok · Instagram · Facebook") }
 
         when (val e = engine) {
             is Engine.State.Loading -> item {
-                InfoBanner("Menyiapkan mesin unduh… Proses ini hanya lama saat aplikasi pertama kali dibuka.", loading = true)
+                GlassBanner("Menyiapkan mesin unduh… hanya lama saat pertama kali dibuka.", loading = true)
             }
-            is Engine.State.Error -> item { InfoBanner("Mesin unduh gagal disiapkan: ${e.message}", error = true) }
+            is Engine.State.Error -> item { GlassBanner("Mesin unduh gagal disiapkan: ${e.message}", error = true) }
             else -> Unit
         }
 
         item {
-            OutlinedTextField(
-                value = vm.url,
-                onValueChange = { vm.url = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Tempel link video") },
-                placeholder = { Text("https://…") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); vm.fetchInfo() }),
-                trailingIcon = {
-                    if (vm.url.isEmpty()) {
-                        IconButton(onClick = {
-                            clipboard.getText()?.text?.let { vm.url = it.trim() }
-                        }) { Icon(ZxIcons.Paste, "Tempel") }
-                    } else {
-                        IconButton(onClick = { vm.clear() }) { Icon(Icons.Default.Close, "Hapus") }
-                    }
-                },
-            )
+            Row(
+                Modifier.fillMaxWidth().height(58.dp).glass(RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (vm.url.isEmpty()) Text("Tempel link video di sini", color = g.subtext, fontSize = 16.sp)
+                    BasicTextField(
+                        value = vm.url,
+                        onValueChange = { vm.url = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = g.text, fontSize = 16.sp),
+                        cursorBrush = SolidColor(g.accent),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); vm.fetchInfo() }),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (vm.url.isEmpty()) {
+                    GlassIconButton(ZxIcons.Paste, "Tempel", {
+                        clipboard.getText()?.text?.let { vm.url = it.trim() }
+                    })
+                } else {
+                    GlassIconButton(Icons.Default.Close, "Hapus", { vm.clear() })
+                }
+            }
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (vm.url.isEmpty()) {
-                    FilledTonalButton(
-                        onClick = {
-                            val t = clipboard.getText()?.text?.trim().orEmpty()
-                            if (t.isEmpty()) Toast.makeText(ctx, "Papan klip kosong", Toast.LENGTH_SHORT).show()
-                            else { vm.url = t; vm.fetchInfo() }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(ZxIcons.Paste, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Tempel & cari")
-                    }
-                } else {
-                    Button(
-                        onClick = { focus.clearFocus(); vm.fetchInfo() },
-                        enabled = vm.fetch !is FetchState.Loading,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Icons.Default.Search, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Cari video")
-                    }
-                }
+            if (vm.url.isEmpty()) {
+                GlassButton(
+                    "Tempel & cari", modifier = Modifier.fillMaxWidth(), icon = ZxIcons.Paste,
+                    onClick = {
+                        val t = clipboard.getText()?.text?.trim().orEmpty()
+                        if (t.isEmpty()) Toast.makeText(ctx, "Papan klip kosong", Toast.LENGTH_SHORT).show()
+                        else { vm.url = t; vm.fetchInfo() }
+                    },
+                )
+            } else {
+                PrimaryButton(
+                    "Cari video",
+                    onClick = { focus.clearFocus(); vm.fetchInfo() },
+                    icon = Icons.Default.Search,
+                    enabled = vm.fetch !is FetchState.Loading,
+                )
             }
         }
 
         when (val f = vm.fetch) {
             FetchState.Idle -> item { HowTo() }
             FetchState.Loading -> item {
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(8.dp))
-                    Text("Mengambil info video…", style = MaterialTheme.typography.bodyMedium)
+                GlassCard {
+                    GlassProgress(null)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Mengambil info video…", color = g.subtext)
                 }
             }
-            is FetchState.Error -> item { InfoBanner(f.message, error = true) }
+            is FetchState.Error -> item { GlassBanner(f.message, error = true) }
             is FetchState.Loaded -> {
                 item { MediaCard(f.info) }
                 item {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = !vm.audioMode,
-                            onClick = { vm.switchMode(false) },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                            icon = { Icon(ZxIcons.Movie, null, Modifier.size(18.dp)) },
-                        ) { Text("Video") }
-                        SegmentedButton(
-                            selected = vm.audioMode,
-                            onClick = { vm.switchMode(true) },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
-                            icon = { Icon(ZxIcons.Music, null, Modifier.size(18.dp)) },
-                        ) { Text("Musik / Audio") }
-                    }
+                    GlassSegmented(
+                        listOf("Video" to ZxIcons.Movie, "Musik" to ZxIcons.Music),
+                        selected = if (vm.audioMode) 1 else 0,
+                        onSelect = { vm.switchMode(it == 1) },
+                    )
                 }
                 val list = if (vm.audioMode) f.info.audioQualities else f.info.videoQualities
                 items(list, key = { it.id }) { q ->
-                    QualityRow(q, selected = vm.selected?.id == q.id) { vm.selected = q }
+                    SelectRow(q.label, q.detail, vm.selected?.id == q.id) { vm.selected = q }
                 }
                 item {
-                    Button(
+                    PrimaryButton(
+                        "Unduh " + (vm.selected?.label ?: ""),
                         onClick = { download() },
+                        icon = ZxIcons.Download,
                         enabled = vm.selected != null && engine is Engine.State.Ready,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) {
-                        Icon(ZxIcons.Download, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Unduh " + (vm.selected?.label ?: ""))
-                    }
+                    )
                 }
             }
         }
 
         if (tasks.isNotEmpty()) {
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Antrean unduhan",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
+                SectionTitle("Antrean unduhan") {
                     if (tasks.any { !it.isActive }) {
-                        TextButton(onClick = { DownloadManager.clearFinished() }) { Text("Bersihkan") }
+                        Text(
+                            "Bersihkan", color = g.accent, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(CircleShape)
+                                .clickable { DownloadManager.clearFinished() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
                 }
             }
@@ -254,92 +218,57 @@ fun DownloadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun HowTo() {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Cara pakai", fontWeight = FontWeight.SemiBold)
-            Text("1. Salin link video dari YouTube, TikTok, Instagram, atau Facebook.")
-            Text("2. Tempel di sini, atau tekan Bagikan → Zx Downloader dari aplikasinya.")
-            Text("3. Pilih Video atau Musik, pilih kualitas, lalu tekan Unduh.")
-            Text(
-                "File tersimpan di folder Download/Zx Downloader.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
+    val g = LocalGlass.current
+    GlassCard {
+        Text("Cara pakai", color = g.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Spacer(Modifier.height(8.dp))
+        listOf(
+            "Salin link video dari YouTube, TikTok, Instagram, atau Facebook.",
+            "Tempel di sini, atau tekan Bagikan → Zx Downloader dari aplikasinya.",
+            "Pilih Video atau Musik, pilih kualitas, lalu tekan Unduh.",
+        ).forEachIndexed { i, s ->
+            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(g.accentBrush),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${i + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.width(10.dp))
+                Text(s, color = g.text, fontSize = 14.sp)
+            }
         }
-    }
-}
-
-@Composable
-private fun InfoBanner(text: String, loading: Boolean = false, error: Boolean = false) {
-    val bg = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
-    val fg = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(bg).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = fg)
-        else if (error) Icon(Icons.Default.Warning, null, tint = fg)
-        Spacer(Modifier.width(12.dp))
-        Text(text, color = fg, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(6.dp))
+        Text("File tersimpan di folder Download/Zx Downloader.", color = g.subtext, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun MediaCard(info: MediaInfo) {
-    Card {
-        Column {
-            Box {
-                AsyncImage(
-                    model = info.thumbnail,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(190.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                )
-                val dur = formatDuration(info.durationSec)
-                if (dur.isNotEmpty()) {
-                    Text(
-                        dur,
-                        color = androidx.compose.ui.graphics.Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(androidx.compose.ui.graphics.Color(0xAA000000))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-            }
-            Column(Modifier.padding(12.dp)) {
-                Text(info.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val g = LocalGlass.current
+    Column(Modifier.fillMaxWidth().glass()) {
+        Box {
+            AsyncImage(
+                model = info.thumbnail,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(190.dp).background(g.fillBottom),
+            )
+            val dur = formatDuration(info.durationSec)
+            if (dur.isNotEmpty()) {
                 Text(
-                    listOfNotNull(info.platform, info.uploader).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    dur, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
+                        .clip(CircleShape).background(Color(0x99000000))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
-                if (info.itemCount > 1) {
-                    Text(
-                        "Postingan ini berisi ${info.itemCount} item; yang diunduh item pertama.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
             }
+            Pill(info.platform, Modifier.align(Alignment.TopStart).padding(10.dp))
         }
-    }
-}
-
-@Composable
-private fun QualityRow(q: Quality, selected: Boolean, onClick: () -> Unit) {
-    val border = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(border)
-            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Column(Modifier.weight(1f)) {
-            Text(q.label, fontWeight = FontWeight.Medium)
-            Text(q.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(16.dp)) {
+            Text(info.title, color = g.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            info.uploader?.let { Text(it, color = g.subtext, fontSize = 13.sp) }
+            if (info.itemCount > 1) {
+                Text("Postingan berisi ${info.itemCount} item; yang diunduh item pertama.", color = g.accent, fontSize = 12.sp)
+            }
         }
     }
 }
@@ -347,55 +276,42 @@ private fun QualityRow(q: Quality, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun TaskCard(t: DownloadTask) {
     val ctx = LocalContext.current
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val g = LocalGlass.current
+    GlassCard(padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
-                model = t.thumbnail,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                model = t.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(g.fillBottom),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                Text(t.title, color = g.text, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                 val status = when (t.status) {
                     Status.QUEUED -> "Menunggu antrean"
                     Status.DOWNLOADING -> "${(t.progress * 100).toInt()}%" +
                         (if (t.etaSec > 0) " · sisa ${formatDuration(t.etaSec)}" else "")
                     Status.PROCESSING -> "Memproses (gabung/konversi)…"
                     Status.SAVING -> "Menyimpan ke Download…"
-                    Status.DONE -> "Selesai · tersimpan di Download/Zx Downloader"
+                    Status.DONE -> "Selesai · Download/Zx Downloader"
                     Status.FAILED -> t.error ?: "Gagal"
                     Status.CANCELED -> "Dibatalkan"
                 }
                 Text(
-                    "${t.quality.label} · $status",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (t.status == Status.FAILED) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    "${t.quality.label} · $status", fontSize = 12.sp, maxLines = 3,
+                    color = if (t.status == Status.FAILED) g.danger else g.subtext,
                 )
                 if (t.isActive) {
-                    Spacer(Modifier.height(6.dp))
-                    if (t.status == Status.DOWNLOADING && t.progress > 0f) {
-                        LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth())
-                    } else {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                    }
+                    Spacer(Modifier.height(8.dp))
+                    GlassProgress(if (t.status == Status.DOWNLOADING && t.progress > 0f) t.progress else null)
                 }
             }
+            Spacer(Modifier.width(8.dp))
             when {
-                t.isActive -> IconButton(onClick = { DownloadManager.cancel(t.id) }) {
-                    Icon(Icons.Default.Close, "Batalkan")
-                }
-                t.status == Status.DONE -> IconButton(onClick = {
-                    openFile(ctx, t.resultUri ?: return@IconButton, t.mime ?: "*/*")
-                }) { Icon(Icons.Default.PlayArrow, "Buka") }
-                t.status == Status.FAILED || t.status == Status.CANCELED ->
-                    IconButton(onClick = { DownloadManager.retry(ctx, t.id) }) {
-                        Icon(Icons.Default.Refresh, "Ulangi")
-                    }
+                t.isActive -> GlassIconButton(Icons.Default.Close, "Batalkan", { DownloadManager.cancel(t.id) })
+                t.status == Status.DONE -> GlassIconButton(Icons.Default.PlayArrow, "Buka", {
+                    openFile(ctx, t.resultUri ?: return@GlassIconButton, t.mime ?: "*/*")
+                })
+                else -> GlassIconButton(Icons.Default.Refresh, "Ulangi", { DownloadManager.retry(ctx, t.id) })
             }
         }
     }
