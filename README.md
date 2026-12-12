@@ -24,6 +24,8 @@ Aplikasi Android native (Kotlin + Jetpack Compose) untuk mengunduh video dan mus
 | CSV | Excel, PDF |
 | TXT | PDF, Word |
 
+**Kompres:** video (kecil/360p), musik (M4A 96/64 kbps), gambar (JPG sedang/kecil), PDF, Word/Excel/PowerPoint (gambar di dalamnya diperkecil), dan **ZIP untuk semua jenis file**.
+
 Konversi dokumen membawa teks, judul, huruf tebal/miring, dan tabel; gambar di dalam dokumen dan tata letak rumit tidak ikut.
 
 ## Build

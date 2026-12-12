@@ -184,4 +184,63 @@ object ImagePdfConverter {
             doc.close()
         }
     }
+
+    // ---------------------------------------------------------------- Kompresi
+
+    fun compressImage(input: File, id: String, out: File) {
+        val (maxSide, q) = if (id == "cmp_img_small") 1280 to 60 else 1920 to 78
+        val bmp = decode(input, maxSide)
+        try {
+            val flat = if (bmp.hasAlpha()) {
+                Bitmap.createBitmap(bmp.width, bmp.height, Bitmap.Config.ARGB_8888).also {
+                    val c = Canvas(it); c.drawColor(Color.WHITE); c.drawBitmap(bmp, 0f, 0f, null)
+                }
+            } else bmp
+            out.outputStream().use { flat.compress(Bitmap.CompressFormat.JPEG, q, it) }
+            if (flat !== bmp) flat.recycle()
+        } finally {
+            bmp.recycle()
+        }
+    }
+
+    /** Kecilkan PDF dengan merender ulang tiap halaman jadi JPEG. Teks tidak bisa diseleksi lagi. */
+    suspend fun compressPdf(input: File, out: File, onProgress: (Float) -> Unit) {
+        val pfd = ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY)
+        val renderer = try {
+            PdfRenderer(pfd)
+        } catch (e: SecurityException) {
+            pfd.close(); throw ConvertException("PDF ini dikunci kata sandi, tidak bisa dibuka.")
+        } catch (e: Exception) {
+            pfd.close(); throw ConvertException("PDF rusak atau tidak bisa dibaca.")
+        }
+        val doc = com.tom_roush.pdfbox.pdmodel.PDDocument()
+        try {
+            val count = renderer.pageCount
+            for (i in 0 until count) {
+                currentCoroutineContext().ensureActive()
+                renderer.openPage(i).use { page ->
+                    val w = page.width.toFloat()
+                    val h = page.height.toFloat()
+                    var scale = 110f / 72f
+                    val longest = maxOf(w, h) * scale
+                    if (longest > 1700f) scale *= 1700f / longest
+                    val bmp = Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                    bmp.eraseColor(Color.WHITE)
+                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    val pdPage = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(w, h))
+                    doc.addPage(pdPage)
+                    val img = com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(doc, bmp, 0.6f)
+                    com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, pdPage).use { it.drawImage(img, 0f, 0f, w, h) }
+                    bmp.recycle()
+                }
+                onProgress((i + 1f) / count)
+            }
+            doc.save(out)
+        } finally {
+            doc.close(); renderer.close(); pfd.close()
+        }
+        if (out.length() >= input.length() * 0.95) {
+            throw ConvertException("PDF ini sudah kecil (kebanyakan teks), hasil kompres tidak lebih kecil.")
+        }
+    }
 }

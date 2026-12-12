@@ -77,7 +77,7 @@ object Formats {
      */
     fun targets(kind: Kind, count: Int, encoders: Set<String>?): List<Target> {
         fun has(vararg e: String) = encoders == null || e.any { it in encoders }
-        return when (kind) {
+        val list = when (kind) {
             Kind.VIDEO -> buildList {
                 add(Target("mp4", "MP4 (H.264)", "mp4", "Paling cocok untuk semua HP dan WhatsApp"))
                 add(Target("mp4_720", "Kompres MP4 720p", "mp4", "Ukuran lebih kecil, kualitas HD"))
@@ -88,6 +88,8 @@ object Formats {
                 if (has("libmp3lame")) add(Target("mp3_192", "Ambil audio → MP3 192 kbps", "mp3"))
                 add(Target("m4a", "Ambil audio → M4A (AAC)", "m4a"))
                 add(Target("wav", "Ambil audio → WAV", "wav", "Tanpa kompresi, file besar"))
+                add(Target("cmp_vid_small", "Kompres: ukuran kecil (resolusi tetap)", "mp4", "Kualitas turun sedikit, file jauh lebih kecil"))
+                add(Target("cmp_vid_360", "Kompres: 360p (paling kecil)", "mp4", "Cocok untuk dikirim lewat chat"))
             }
             Kind.AUDIO -> buildList {
                 if (has("libmp3lame")) {
@@ -99,6 +101,8 @@ object Formats {
                 add(Target("wav", "WAV", "wav", "Tanpa kompresi, file besar"))
                 add(Target("flac", "FLAC", "flac", "Lossless, lebih kecil dari WAV"))
                 if (has("libvorbis", "libopus")) add(Target("ogg", "OGG", "ogg"))
+                add(Target("cmp_aud_96", "Kompres: M4A 96 kbps", "m4a", "Ukuran kecil, kualitas masih bagus"))
+                add(Target("cmp_aud_64", "Kompres: M4A 64 kbps mono", "m4a", "Paling kecil, cocok untuk suara/ceramah"))
             }
             Kind.IMAGE -> buildList {
                 if (count > 1) add(Target("img_pdf", "Gabung jadi 1 PDF", "pdf", "Urutan sesuai pilihan", merge = true))
@@ -106,24 +110,30 @@ object Formats {
                 add(Target("png", "PNG", "png", "Tanpa kehilangan kualitas"))
                 add(Target("webp", "WEBP", "webp", "Ukuran kecil"))
                 if (count == 1) add(Target("img_pdf", "PDF", "pdf"))
+                add(Target("cmp_img_med", "Kompres: sedang (maks 1920px)", "jpg", "Hasil JPG, kualitas masih tajam"))
+                add(Target("cmp_img_small", "Kompres: kecil (maks 1280px)", "jpg", "Hasil JPG, ukuran paling kecil"))
             }
             Kind.PDF -> listOf(
                 Target("pdf_docx", "Word (.docx)", "docx", "Teks saja, tanpa gambar/tata letak asli"),
                 Target("pdf_txt", "TXT", "txt", "Ambil semua teks"),
                 Target("pdf_jpg", "JPG per halaman", "jpg", "Setiap halaman jadi 1 gambar"),
                 Target("pdf_png", "PNG per halaman", "png"),
+                Target("cmp_pdf", "Kompres ukuran PDF", "pdf", "Tiap halaman jadi gambar; teks tidak bisa diseleksi lagi"),
             )
             Kind.DOCX -> listOf(
                 Target("docx_pdf", "PDF", "pdf", "Teks, judul, huruf tebal/miring, dan tabel"),
                 Target("docx_txt", "TXT", "txt"),
+                Target("cmp_office", "Kompres ukuran file (.docx)", "docx", "Gambar di dalamnya diperkecil, isi tetap sama"),
             )
             Kind.XLSX -> listOf(
                 Target("xlsx_pdf", "PDF", "pdf", "Setiap sheet jadi tabel"),
                 Target("xlsx_csv", "CSV", "csv", "1 file CSV per sheet"),
+                Target("cmp_office", "Kompres ukuran file (.xlsx)", "xlsx", "Isi dan rumus tetap sama"),
             )
             Kind.PPTX -> listOf(
                 Target("pptx_pdf", "PDF", "pdf", "Teks per slide, tanpa gambar/desain"),
                 Target("pptx_txt", "TXT", "txt"),
+                Target("cmp_office", "Kompres ukuran file (.pptx)", "pptx", "Gambar di dalamnya diperkecil, desain tetap sama"),
             )
             Kind.CSV -> listOf(
                 Target("csv_xlsx", "Excel (.xlsx)", "xlsx"),
@@ -135,6 +145,8 @@ object Formats {
             )
             Kind.UNSUPPORTED -> emptyList()
         }
+        val zip = Target("zip", "ZIP (kompres jadi satu arsip)", "zip", "Bisa untuk semua jenis file", merge = true)
+        return list + zip
     }
 
     fun mimeOf(ext: String): String = when (ext.lowercase()) {
@@ -154,6 +166,7 @@ object Formats {
         "pdf" -> "application/pdf"
         "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "zip" -> "application/zip"
         "csv" -> "text/csv"
         "txt" -> "text/plain"
         else -> "application/octet-stream"

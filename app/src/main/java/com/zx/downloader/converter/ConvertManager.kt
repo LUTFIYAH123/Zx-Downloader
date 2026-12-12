@@ -152,7 +152,12 @@ object ConvertManager {
             }
 
             val results = mutableListOf<File>()
-            if (task.target.merge || (task.kind == Kind.IMAGE && task.target.id == "img_pdf" && total > 1)) {
+            if (task.target.id == "zip") {
+                val zipName = if (total == 1) safeBase(task.inputs.first().name) + ".zip" else "arsip_${total}_file.zip"
+                val out = File(outDir, zipName)
+                Compressor.zip(inputs, task.inputs.map { it.name }, out) { p -> progress(0, p) }
+                results += out
+            } else if (task.target.merge || (task.kind == Kind.IMAGE && task.target.id == "img_pdf" && total > 1)) {
                 val out = File(outDir, safeBase(task.inputs.first().name) + "_gabungan.pdf")
                 ImagePdfConverter.imagesToPdf(inputs, out) { p -> progress(0, p) }
                 results += out
@@ -215,7 +220,22 @@ object ConvertManager {
         onProgress: (Float) -> Unit,
     ): List<File> {
         val t = task.target
-        val out = File(outDir, "$base.${t.ext}")
+        val out = File(outDir, (if (t.id.startsWith("cmp_")) "${base}_kompres" else base) + ".${t.ext}")
+        if (t.id.startsWith("cmp_")) {
+            when (task.kind) {
+                Kind.VIDEO, Kind.AUDIO -> {
+                    val st = Engine.state.first { it !is Engine.State.Loading }
+                    if (st is Engine.State.Error) throw ConvertException("Mesin FFmpeg gagal disiapkan: ${st.message}")
+                    FFmpegRunner.probe(context)
+                    MediaConverter.convert(context, task.id, input, t, out, onProgress)
+                }
+                Kind.IMAGE -> ImagePdfConverter.compressImage(input, t.id, out)
+                Kind.PDF -> ImagePdfConverter.compressPdf(input, out, onProgress)
+                Kind.DOCX, Kind.XLSX, Kind.PPTX -> Compressor.compressOffice(input, out, onProgress)
+                else -> throw ConvertException("Jenis file ini hanya bisa dikompres ke ZIP.")
+            }
+            return listOf(out)
+        }
         return when (task.kind) {
             Kind.VIDEO, Kind.AUDIO -> {
                 // FFmpeg diekstrak saat mesin unduh disiapkan

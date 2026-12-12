@@ -38,6 +38,12 @@ object MediaConverter {
                 listOf("-i", inp, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:'min($h,ih)'") +
                     videoCodec(28) + listOf("-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", dst)
             }
+            "cmp_vid_small" -> listOf("-i", inp, "-map", "0:v:0", "-map", "0:a:0?") + videoCodec(32) +
+                listOf("-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", dst)
+            "cmp_vid_360" -> listOf("-i", inp, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:'min(360,ih)'") +
+                videoCodec(32) + listOf("-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", dst)
+            "cmp_aud_96" -> listOf("-i", inp, "-vn", "-map", "0:a:0", "-c:a", "aac", "-b:a", "96k", dst)
+            "cmp_aud_64" -> listOf("-i", inp, "-vn", "-map", "0:a:0", "-c:a", "aac", "-b:a", "64k", "-ac", "1", dst)
             "mkv_copy" -> listOf("-i", inp, "-map", "0", "-c", "copy", dst)
             "webm" -> {
                 val v = if (FFmpegRunner.encoders.value == null || FFmpegRunner.has("libvpx-vp9")) {

@@ -78,7 +78,7 @@ fun ConvertScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = NavClearance),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { ScreenHeader("Konversi File", "Video · Musik · Gambar · PDF · Word · Excel · PPT") }
+        item { ScreenHeader("Konversi & Kompres", "Ubah format atau kecilkan ukuran semua file") }
 
         item {
             if (vm.picked.isEmpty()) {
@@ -170,6 +170,8 @@ private fun SupportedCard() {
         "Excel" to "PDF, CSV",
         "PowerPoint" to "PDF, TXT",
         "CSV / TXT" to "Excel, PDF, Word",
+        "Kompres" to "video, musik, gambar, PDF, Word/Excel/PPT",
+        "Semua file" to "ZIP (campur jenis pun bisa)",
     )
     GlassCard {
         Text("Yang bisa dikonversi", color = g.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)

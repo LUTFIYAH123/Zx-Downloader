@@ -74,12 +74,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val files = withContext(Dispatchers.IO) { uris.map { ConvertManager.describe(getApplication(), it) } }
             picked = files
             val kinds = files.map { it.kind }.distinct()
-            pickError = when {
-                kinds.size > 1 -> "Pilih file dengan jenis yang sama (mis. semua gambar atau semua video)."
-                kinds.first() == Kind.UNSUPPORTED -> Formats.unsupportedReason(files.first().name)
-                else -> null
-            }
-            convertKind = kinds.first()
+            pickError = null
+            // Jenis campuran atau tidak dikenal: hanya bisa dikompres ke ZIP.
+            convertKind = if (kinds.size > 1) Kind.UNSUPPORTED else kinds.first()
             convertTarget = if (pickError == null) {
                 Formats.targets(convertKind, files.size, FFmpegRunner.encoders.value).firstOrNull()
             } else null
