@@ -1,9 +1,9 @@
 # Zx Downloader
 
-Aplikasi Android native (Kotlin + Jetpack Compose) untuk mengunduh video dan musik dari link **YouTube, TikTok, Instagram, dan Facebook**, dengan pilihan kualitas. Semua proses berjalan di HP memakai **yt-dlp + FFmpeg** yang dibawa di dalam aplikasi, tanpa server.
+Aplikasi Android native (Kotlin + Jetpack Compose) untuk mengunduh video dan musik dari link **YouTube, TikTok, Instagram, Facebook, dan Pinterest**, dengan pilihan kualitas. Semua proses berjalan di HP memakai **yt-dlp + FFmpeg** yang dibawa di dalam aplikasi, tanpa server.
 
 ## Fitur
-- Tempel link atau **Bagikan → Zx Downloader** langsung dari aplikasi YouTube/TikTok/IG/FB
+- Tempel link atau **Bagikan → Zx Downloader** langsung dari aplikasi YouTube/TikTok/IG/FB/Pinterest
 - Pilihan kualitas video (360p sampai 4K/8K sesuai yang tersedia) dalam MP4
 - Mode musik: MP3 320/192/128 kbps atau M4A kualitas asli
 - Antrean unduhan yang tetap berjalan di latar belakang, dengan notifikasi progres

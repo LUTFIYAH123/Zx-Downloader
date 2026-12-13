@@ -149,6 +149,7 @@ data class MediaInfo(
                 "youtu" in s -> "YouTube"
                 "tiktok" in s -> "TikTok"
                 "instagram" in s -> "Instagram"
+                "pinterest" in s || "pin.it" in s -> "Pinterest"
                 "facebook" in s || "fb.watch" in s || "fb.com" in s -> "Facebook"
                 else -> extractor.ifBlank { "Web" }
             }
