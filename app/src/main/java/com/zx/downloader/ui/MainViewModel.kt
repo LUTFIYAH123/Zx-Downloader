@@ -98,7 +98,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ambil link pertama dari teks (mis. teks bagikan "Tonton ini https://…"). */
     fun extractUrl(text: String): String? =
-        Regex("""https?://\S+""").find(text)?.value?.trimEnd('.', ',', ')', ']', '"', '\'')
+        (Regex("""https?://\S+""").find(text)?.value
+            ?: Regex("""(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/\S+""", RegexOption.IGNORE_CASE).find(text)?.value?.let { "https://$it" })
+            ?.trimEnd('.', ',', ')', ']', '"', '\'')
 
     fun setSharedText(text: String) {
         val link = extractUrl(text) ?: return

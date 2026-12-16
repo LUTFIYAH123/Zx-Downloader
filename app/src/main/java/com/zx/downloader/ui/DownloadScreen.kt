@@ -106,7 +106,7 @@ fun DownloadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = NavClearance),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { ScreenHeader("Zx Downloader", "YouTube · TikTok · Instagram · Facebook · Pinterest") }
+        item { ScreenHeader("Zx Downloader", "Video dari YouTube, TikTok, Instagram, dan ribuan situs lain") }
 
         when (val e = engine) {
             is Engine.State.Loading -> item {
@@ -223,7 +223,7 @@ private fun HowTo() {
         Text("Cara pakai", color = g.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         listOf(
-            "Salin link dari YouTube, TikTok, Instagram, Facebook, atau Pinterest.",
+            "Salin link video dari situs mana pun (YouTube, TikTok, IG, FB, Pinterest, Twitter/X, Vimeo, dll.).",
             "Tempel di sini, atau tekan Bagikan → Zx Downloader dari aplikasinya.",
             "Pilih Video atau Musik, pilih kualitas, lalu tekan Unduh.",
         ).forEachIndexed { i, s ->

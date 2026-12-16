@@ -23,7 +23,14 @@ data class MediaInfo(
     val videoQualities: List<Quality>,
     val audioQualities: List<Quality>,
     val itemCount: Int,
+    val generic: Boolean = false,
 ) {
+    /** Tandai info ini dibaca lewat pembaca umum, sehingga unduhan memakai pembaca yang sama. */
+    fun withGeneric(): MediaInfo {
+        fun Quality.g() = copy(args = args + ("--use-extractors" to "generic"))
+        return copy(generic = true, videoQualities = videoQualities.map { it.g() }, audioQualities = audioQualities.map { it.g() })
+    }
+
     companion object {
 
         private data class Fmt(
@@ -151,8 +158,14 @@ data class MediaInfo(
                 "instagram" in s -> "Instagram"
                 "pinterest" in s || "pin.it" in s -> "Pinterest"
                 "facebook" in s || "fb.watch" in s || "fb.com" in s -> "Facebook"
-                else -> extractor.ifBlank { "Web" }
+                else -> hostOf(url) ?: extractor.ifBlank { "Web" }
             }
+        }
+
+        private fun hostOf(url: String): String? = try {
+            java.net.URI(url).host?.removePrefix("www.")?.removePrefix("m.")?.ifBlank { null }
+        } catch (_: Exception) {
+            null
         }
 
         private fun heightLabel(h: Int) = when {

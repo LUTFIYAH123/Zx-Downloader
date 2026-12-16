@@ -84,7 +84,18 @@ object Engine {
     /** Ambil info video (judul, thumbnail, daftar format) dari sebuah link. */
     suspend fun fetchInfo(url: String): MediaInfo = withContext(Dispatchers.IO) {
         cancelFetch()
+        try {
+            runInfo(url, generic = false)
+        } catch (e: Throwable) {
+            // Situs yang tidak dikenal: coba baca halamannya dan cari video yang tertanam.
+            if (e is kotlinx.coroutines.CancellationException || !e.toString().lowercase().contains("unsupported url")) throw e
+            try { runInfo(url, generic = true) } catch (_: Throwable) { throw e }
+        }
+    }
+
+    private fun runInfo(url: String, generic: Boolean): MediaInfo {
         val request = YoutubeDLRequest(url)
+        if (generic) request.addOption("--use-extractors", "generic")
         request.addOption("--dump-single-json")
         request.addOption("--no-playlist")
         request.addOption("--no-warnings")
@@ -93,7 +104,8 @@ object Engine {
         val text = response.out.trim()
         val start = text.indexOf('{')
         if (start < 0) throw IllegalStateException("Info video tidak ditemukan")
-        MediaInfo.parse(url, JSONObject(text.substring(start)))
+        val info = MediaInfo.parse(url, JSONObject(text.substring(start)))
+        return if (generic) info.withGeneric() else info
     }
 
     fun cancelFetch() {
@@ -108,7 +120,8 @@ object Engine {
         val raw = (e.message ?: e.toString())
         val msg = raw.lowercase()
         return when {
-            "unsupported url" in msg -> "Link ini tidak didukung."
+            "unsupported url" in msg ->
+                "Tidak ditemukan video di halaman ini. Coba buka video-nya sampai terputar lalu salin link halamannya, atau perbarui yt-dlp di Pengaturan. Video berbayar/DRM (Netflix dll.) tidak bisa diunduh."
             "sign in to confirm" in msg || "not a bot" in msg ->
                 "YouTube meminta verifikasi. Coba perbarui yt-dlp di menu Pengaturan, lalu ulangi."
             "private" in msg || "login" in msg || "cookies" in msg || "log in" in msg ->
